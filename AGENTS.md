@@ -1,67 +1,30 @@
-# AGENTS.md — Development Guidelines (`service_platform`)
+# AGENTS.md — Development Guidelines (`service_platform` / Taskly)
 
-This file provides instructions for developers and AI coding assistants working on the **Service Platform** university Mobile Application Development (MAD) Lab project.
-
----
-
-## Git Branch Workflow
-
-- Use `ali-zaman` as the default development branch for our work in this repository.
-- Check the current branch and working tree before making changes. If on `main`, switch to `ali-zaman` (create it from the current `main` commit if it does not exist) while preserving any local changes.
-- For separate tasks that need their own branch, use the `ali-zaman/<task-name>` naming pattern.
-- Do not commit directly to `main` or merge into `main` unless the user explicitly requests it.
+Instructions for developers and AI coding assistants working on **Taskly** (`service_platform`), a university Mobile Application Development (MAD) Lab project.
 
 ---
 
-## 1. Source of Truth Documents
-
-Always align code changes with the specifications in `docs/` in this order:
-1. `docs/02_PRODUCT_REQUIREMENTS.md` — Functional scope and core rules.
-2. `docs/03_DOMAIN_AND_DATA_MODEL.md` — Entities, fields, status enums, and state transitions (`ServiceRequest`, `Bid`, `Booking`, `ChatMessage`, `Review`).
-3. `docs/04_USER_FLOWS_AND_SCREENS.md` — Mobile screens, navigation, and form validations.
-4. `docs/01_PROJECT_PROPOSAL.md` — Lab milestones and team responsibilities.
+## 1. Source of Truth
+1. `docs/05_ARCHITECTURE_AND_DESIGN_SYSTEM.md` — Active Taskly dual-theme design tokens, 22-screen map, and workstream status.
+2. `backend/db/schema.sql` — Canonical Neon PostgreSQL 16 schema and status enums.
+3. `docs/01`–`04` — Original MAD Lab proposal and baseline requirements.
 
 ---
 
-## 2. Core Application Rules
-
-1. **Two User Roles (`CLIENT` and `PROVIDER`)**:
-   - Users sign up with a single account and can switch between **Client Mode** (posting service requests) and **Provider Mode** (sending bids and completing bookings).
-   - A user cannot submit a `Bid` on their own `ServiceRequest`.
-2. **Simple Hiring Flow (`ServiceRequest -> Bid -> Booking`)**:
-   - A Client posts an `OPEN` `ServiceRequest` with a title, description, category, neighborhood/city, budget estimate, and optional photos.
-   - Providers browse `OPEN` requests and submit a `Bid` containing a proposed price and message.
-   - When the Client taps **Accept Bid** on a `PENDING` bid:
-     - That `Bid` becomes `ACCEPTED` (all other pending bids on that request become `REJECTED`).
-     - A `Booking` record (`CONFIRMED`) is immediately created linking the Client and Provider.
-     - The `ServiceRequest` status updates to `BOOKED`.
-3. **Execution & Completion**:
-   - Inside an active `Booking`, the Client and Provider can exchange in-app `ChatMessage` messages and coordinate the service visit.
-   - When the work is finished, the Provider marks the booking `WORK_DONE`, and the Client taps **Complete Booking** to mark both the `Booking` and `ServiceRequest` as `COMPLETED`.
-4. **Reviews**:
-   - Once a `Booking` reaches `COMPLETED`, the Client can submit a `1–5` star `Review` for the Provider (published immediately, updating the Provider's average rating).
+## 2. Core Product & Privacy Rules
+1. **Urdu-first RTL + English**: Urdu (`ur`, RTL) is the default language; English (`en`, LTR) is switchable at any time and updates the entire app.
+2. **No CV / Repeated Forms**: Workers create one short reusable profile (`worker_profiles`), which attaches automatically when they swipe **Interested** on a job.
+3. **Privacy-Gated Contact & Address**: Public job cards show only `approximate_area` (e.g., `G-11 Islamabad`). Exact addresses and private phone numbers unlock only after an authorized **Assignment** is confirmed.
+4. **First-Valid-Acceptance Rule**: Customers can send `selection_requests` (24h expiry); the first valid worker acceptance creates an `assignment` and marks competing pending requests `SUPERSEDED`.
+5. **Dual-Theme Unity**:
+   - `TasklyTheme.darkTheme` preserves Hamna's Obsidian / Deep Teal / Terracotta palette (`#0A0F14`, `#0F3D3E`, `#C6601F`).
+   - `TasklyTheme.lightTheme` preserves Ali's Sapphire / Scooter Teal / Alabaster palette (`#063154`, `#2F9D94`, `#F7F6F2`).
+   - Do not hardcode raw hex colors inside feature screens; read semantic tokens from `TasklyColors.of(context)`.
 
 ---
 
-## 3. Repository Structure
-
-```text
-service_platform/
-├── AGENTS.md
-├── README.md
-├── docs/
-│   ├── 01_PROJECT_PROPOSAL.md
-│   ├── 02_PRODUCT_REQUIREMENTS.md
-│   ├── 03_DOMAIN_AND_DATA_MODEL.md
-│   └── 04_USER_FLOWS_AND_SCREENS.md
-├── mobile/                          # Flutter mobile application (Android & iOS)
-│   ├── pubspec.yaml
-│   └── lib/
-│       ├── main.dart
-│       └── src/
-│           ├── core/                # Theme, constants, router
-│           ├── models/              # Data models matching 03_DOMAIN_AND_DATA_MODEL.md
-│           ├── services/            # Cloud auth, database & storage repositories
-│           └── features/            # Screens & widgets (auth, client, provider, chat, profile)
-└── backend/                         # Cloud database schema & security rules
-```
+## 3. Flutter Compatibility Guardrails
+- Keep `mobile/` compatible across **Flutter 3.22 – 3.29+** in Android Studio:
+  - Use `color.withAlpha(...)` instead of Flutter-3.27-only `color.withValues(alpha: ...)`.
+  - Avoid `CardTheme` vs `CardThemeData` breaking differences across Flutter minor releases.
+- Never hallucinate unshared teammate screens: keep Screens 09–16 in `PendingMemberScreen` until Saif shares his finalized designs.

@@ -65,7 +65,6 @@ def health():
 
 @app.post("/api/v1/auth/otp/request", response_model=ApiMessage)
 def request_otp(payload: OtpRequest):
-    """Upserts phone user and simulates SMS OTP dispatch for MAD Lab dev builds."""
     with get_db() as conn:
         conn.execute(
             """
@@ -172,6 +171,26 @@ def create_job(payload: JobCreate):
         ).fetchone()
         conn.commit()
     return {"job": row}
+
+
+@app.get("/api/v1/jobs/my")
+def list_my_jobs(client_id: UUID = Query(...)):
+    """Returns all jobs posted by a customer along with interested worker counts."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT j.id, j.reference_code, j.title, j.description, j.category,
+                   j.city, j.approximate_area, j.budget_min_pkr, j.budget_max_pkr,
+                   j.is_urgent, j.status, j.created_at,
+                   (SELECT COUNT(*)::INT FROM job_responses r
+                    WHERE r.job_id = j.id AND r.status = 'PENDING') AS interested_count
+            FROM jobs j
+            WHERE j.client_id = %s
+            ORDER BY j.created_at DESC
+            """,
+            (client_id,),
+        ).fetchall()
+    return {"jobs": rows}
 
 
 @app.get("/api/v1/jobs/feed")
@@ -386,6 +405,30 @@ def send_chat_message(assignment_id: UUID, payload: ChatMessageCreate):
         ).fetchone()
         conn.commit()
     return {"message": row}
+
+
+@app.get("/api/v1/notifications")
+def list_notifications(user_id: UUID = Query(...)):
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, title, body, target_type, target_id, is_read, created_at
+            FROM notifications
+            WHERE user_id = %s
+            ORDER BY created_at DESC
+            LIMIT 50
+            """,
+            (user_id,),
+        ).fetchall()
+    return {"notifications": rows}
+
+
+@app.patch("/api/v1/notifications/{notification_id}/read", response_model=ApiMessage)
+def mark_notification_read(notification_id: UUID):
+    with get_db() as conn:
+        conn.execute("UPDATE notifications SET is_read = TRUE WHERE id = %s", (notification_id,))
+        conn.commit()
+    return ApiMessage(message="Notification marked as read.")
 
 
 @app.post("/api/v1/reviews")

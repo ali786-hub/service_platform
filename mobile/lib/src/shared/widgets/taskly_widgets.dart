@@ -5,6 +5,7 @@ import '../../models/taskly_models.dart';
 import '../../services/app_controller.dart';
 
 /// Page 12 Spec — 14 Reusable Flutter Widgets for Taskly.
+/// Uses `withAlpha` for 100% cross-version Flutter 3.22–3.29+ compatibility.
 
 /// 1. AppLanguageSwitcher
 class AppLanguageSwitcher extends StatelessWidget {
@@ -164,7 +165,7 @@ class ServiceCategoryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: selected ? c.primaryAction : c.secondarySurface.withValues(alpha: 0.2),
+                color: selected ? c.primaryAction : c.secondarySurface.withAlpha(50),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
@@ -177,11 +178,7 @@ class ServiceCategoryCard extends StatelessWidget {
             Text(
               category.label(isUrdu),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: c.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ],
         ),
@@ -210,10 +207,7 @@ class JobStatusChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
       child: Text(
         label,
         style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
@@ -254,22 +248,17 @@ class JobSwipeCard extends StatelessWidget {
           children: [
             Container(
               height: 170,
-              color: c.secondarySurface.withValues(alpha: 0.35),
+              color: c.secondarySurface.withAlpha(90),
               padding: const EdgeInsets.all(14),
               child: Stack(
                 children: [
-                  Center(
-                    child: Icon(job.category.icon, size: 72, color: c.primaryAction),
-                  ),
+                  Center(child: Icon(job.category.icon, size: 72, color: c.primaryAction)),
                   if (job.isUrgent)
                     Align(
                       alignment: AlignmentDirectional.topStart,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: c.primaryAction,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+                        decoration: BoxDecoration(color: c.primaryAction, borderRadius: BorderRadius.circular(20)),
                         child: Text(
                           isUrdu ? 'فوری' : 'Urgent',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
@@ -308,11 +297,7 @@ class JobSwipeCard extends StatelessWidget {
                     label: '${job.approximateArea} • ${job.distanceKm} km',
                   ),
                   const SizedBox(height: 6),
-                  ProfileInfoRow(
-                    icon: Icons.payments_outlined,
-                    label: job.budgetLabel,
-                    highlight: true,
-                  ),
+                  ProfileInfoRow(icon: Icons.payments_outlined, label: job.budgetLabel, highlight: true),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -360,6 +345,11 @@ class WorkerProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TasklyColors.of(context);
     return Card(
+      color: c.cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: c.cardBorder),
+      ),
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -371,7 +361,7 @@ class WorkerProfileCard extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 26,
-                      backgroundColor: c.secondarySurface.withValues(alpha: 0.25),
+                      backgroundColor: c.secondarySurface.withAlpha(64),
                       child: Text(
                         worker.name.substring(0, 1),
                         style: TextStyle(color: c.textPrimary, fontSize: 20, fontWeight: FontWeight.w800),
@@ -403,10 +393,7 @@ class WorkerProfileCard extends StatelessWidget {
                   children: [
                     Icon(Icons.star_rounded, color: c.starGold, size: 20),
                     const SizedBox(width: 3),
-                    Text(
-                      worker.rating.toStringAsFixed(1),
-                      style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800),
-                    ),
+                    Text(worker.rating.toStringAsFixed(1), style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800)),
                   ],
                 ),
               ],
@@ -558,7 +545,7 @@ class ReadAloudButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: c.secondarySurface.withValues(alpha: 0.2),
+          color: c.secondarySurface.withAlpha(50),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: c.cardBorder),
         ),
@@ -659,6 +646,11 @@ class NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TasklyColors.of(context);
     return Card(
+      color: c.cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: c.cardBorder),
+      ),
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         leading: CircleAvatar(

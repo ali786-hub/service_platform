@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Semantic color tokens uniting both team design tastes under one Material 3
-/// system:
+/// system (compatible across Flutter 3.22 through 3.29+):
 /// - [TasklyTheme.darkTheme]: Hamna's Obsidian / Deep Teal / Terracotta palette
 ///   (#0A0F14, #0F3D3E, #2E6F73, #7FB3B8, #EADCC8, #C6601F).
 /// - [TasklyTheme.lightTheme]: Ali's Sapphire / Scooter Teal / Alabaster palette
@@ -52,7 +52,6 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
   final Color warning;
   final Color starGold;
 
-  /// Hamna's Dark Obsidian + Deep Teal + Burnt Terracotta palette (Screens 01-08)
   static const TasklyColors dark = TasklyColors(
     scaffoldBg: Color(0xFF0A0F14),
     headerBg: Color(0xFF0A0F14),
@@ -76,7 +75,6 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
     starGold: Color(0xFFF5A623),
   );
 
-  /// Ali's Light Sapphire + Scooter Teal + Alabaster palette (Screens 17-22)
   static const TasklyColors light = TasklyColors(
     scaffoldBg: Color(0xFFF7F6F2),
     headerBg: Color(0xFF063154),
@@ -204,14 +202,6 @@ class TasklyTheme {
           color: c.headerFg,
           fontSize: 18,
           fontWeight: FontWeight.w700,
-        ),
-      ),
-      cardTheme: CardThemeData(
-        color: c.cardBg,
-        elevation: brightness == Brightness.light ? 1.5 : 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: c.cardBorder, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
