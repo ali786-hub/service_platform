@@ -3,19 +3,105 @@ import 'package:flutter/material.dart';
 enum UserRole { client, provider }
 
 enum ServiceCategory {
-  electrical('Electrical Repair', 'بجلی کی مرمت', Icons.bolt),
-  plumbing('Plumbing', 'پلمبنگ', Icons.plumbing),
-  acRepair('AC Repair', 'اے سی مرمت', Icons.ac_unit),
-  carpentry('Carpentry', 'بڑھئی', Icons.handyman),
-  painting('Painting', 'رنگ ساز', Icons.format_paint),
-  cleaning('Cleaning', 'صفائی', Icons.cleaning_services);
+  electrical(
+    'Electrical Repair',
+    'بجلی کی مرمت',
+    Icons.bolt,
+    subtitleEn: 'Wiring & UPS',
+    subtitleUr: 'وائرنگ اور یو پی ایس',
+    startingRatePkr: 1500,
+    badge: 'TOP RATED',
+    avgRating: 4.9,
+    imageAsset: 'assets/images/electrician.jpg',
+    quickTitles: ['Switch Repair', 'Fan Installation', 'UPS Wiring'],
+  ),
+  plumbing(
+    'Plumbing',
+    'پلمبنگ',
+    Icons.plumbing,
+    subtitleEn: 'Pipes & Motors',
+    subtitleUr: 'پائپ اور موٹر',
+    startingRatePkr: 1200,
+    badge: 'FAST',
+    avgRating: 4.8,
+    imageAsset: 'assets/images/plumber.jpg',
+    quickTitles: ['Tap Leakage', 'Motor Fitting', 'Geyser Repair'],
+  ),
+  acRepair(
+    'AC Repair',
+    'اے سی مرمت',
+    Icons.ac_unit,
+    subtitleEn: 'Gas & Service',
+    subtitleUr: 'سروس اور گیس',
+    startingRatePkr: 2500,
+    badge: 'POPULAR',
+    avgRating: 4.8,
+    imageAsset: 'assets/images/ac.jpg',
+    quickTitles: ['AC Gas Refill', 'AC Deep Service', 'AC Installation'],
+  ),
+  carpentry(
+    'Carpentry',
+    'بڑھئی',
+    Icons.handyman,
+    subtitleEn: 'Doors & Locks',
+    subtitleUr: 'دروازے اور تالے',
+    startingRatePkr: 1800,
+    badge: 'VERIFIED',
+    avgRating: 4.7,
+    imageAsset: 'assets/images/carpenter.jpg',
+    quickTitles: ['Door Lock Fix', 'Cupboard Repair', 'Furniture Assembly'],
+  ),
+  painting(
+    'Painting',
+    'رنگ ساز',
+    Icons.format_paint,
+    subtitleEn: 'Walls & Polish',
+    subtitleUr: 'رنگ و روغن',
+    startingRatePkr: 3000,
+    badge: 'PRO',
+    avgRating: 4.9,
+    imageAsset: 'assets/images/painter.jpg',
+    quickTitles: ['Wall Painting', 'Ceiling Polish', 'Touch-up'],
+  ),
+  cleaning(
+    'Cleaning',
+    'صفائی',
+    Icons.cleaning_services,
+    subtitleEn: 'Home & Tank',
+    subtitleUr: 'گھر اور ٹینک',
+    startingRatePkr: 1400,
+    badge: 'CLEAN',
+    avgRating: 4.6,
+    imageAsset: 'assets/images/plumber.jpg',
+    quickTitles: ['Water Tank Cleaning', 'Deep House Clean', 'Sofa Cleaning'],
+  );
 
-  const ServiceCategory(this.labelEn, this.labelUr, this.icon);
+  const ServiceCategory(
+    this.labelEn,
+    this.labelUr,
+    this.icon, {
+    required this.subtitleEn,
+    required this.subtitleUr,
+    required this.startingRatePkr,
+    required this.badge,
+    required this.avgRating,
+    required this.imageAsset,
+    required this.quickTitles,
+  });
+
   final String labelEn;
   final String labelUr;
   final IconData icon;
+  final String subtitleEn;
+  final String subtitleUr;
+  final int startingRatePkr;
+  final String badge;
+  final double avgRating;
+  final String imageAsset;
+  final List<String> quickTitles;
 
   String label(bool isUrdu) => isUrdu ? labelUr : labelEn;
+  String subtitle(bool isUrdu) => isUrdu ? subtitleUr : subtitleEn;
 }
 
 enum JobStatus { open, waiting, assigned, inProgress, completed, closed }
@@ -77,6 +163,9 @@ class ServiceJob {
     required this.status,
     required this.interestedCount,
     this.assignedWorkerName,
+    this.photoName,
+    this.urgencyLabelEn = 'Today',
+    this.urgencyLabelUr = 'آج',
   });
 
   final String id;
@@ -98,15 +187,23 @@ class ServiceJob {
   final JobStatus status;
   final int interestedCount;
   final String? assignedWorkerName;
+  final String? photoName;
+  final String urgencyLabelEn;
+  final String urgencyLabelUr;
 
   String title(bool isUrdu) => isUrdu ? titleUr : titleEn;
   String description(bool isUrdu) => isUrdu ? descriptionUr : descriptionEn;
   String postedAgo(bool isUrdu) => isUrdu ? postedAgoUr : postedAgoEn;
+  String urgency(bool isUrdu) => isUrdu ? urgencyLabelUr : urgencyLabelEn;
   String get budgetLabel => budgetMinPkr == budgetMaxPkr
       ? 'Rs. $budgetMinPkr'
       : 'Rs. $budgetMinPkr – $budgetMaxPkr';
 
-  ServiceJob copyWith({JobStatus? status, int? interestedCount, String? assignedWorkerName}) {
+  ServiceJob copyWith({
+    JobStatus? status,
+    int? interestedCount,
+    String? assignedWorkerName,
+  }) {
     return ServiceJob(
       id: id,
       referenceCode: referenceCode,
@@ -127,10 +224,43 @@ class ServiceJob {
       status: status ?? this.status,
       interestedCount: interestedCount ?? this.interestedCount,
       assignedWorkerName: assignedWorkerName ?? this.assignedWorkerName,
+      photoName: photoName,
+      urgencyLabelEn: urgencyLabelEn,
+      urgencyLabelUr: urgencyLabelUr,
     );
   }
 }
 
+/// Screen 09: Worker's submitted interest requests.
+@immutable
+class WorkerRequestItem {
+  const WorkerRequestItem({
+    required this.id,
+    required this.category,
+    required this.titleEn,
+    required this.titleUr,
+    required this.areaEn,
+    required this.areaUr,
+    required this.distanceKm,
+    required this.budgetPkr,
+    required this.status,
+  });
+
+  final String id;
+  final ServiceCategory category;
+  final String titleEn;
+  final String titleUr;
+  final String areaEn;
+  final String areaUr;
+  final double distanceKm;
+  final int budgetPkr;
+  final ResponseStatus status;
+
+  String title(bool isUrdu) => isUrdu ? titleUr : titleEn;
+  String area(bool isUrdu) => isUrdu ? areaUr : areaEn;
+}
+
+/// Screen 10: Customer selection / hiring offer sent to a worker.
 @immutable
 class SelectionRequestItem {
   const SelectionRequestItem({
@@ -143,6 +273,9 @@ class SelectionRequestItem {
     required this.budgetLabel,
     required this.expiresInLabel,
     required this.note,
+    this.category = ServiceCategory.electrical,
+    this.customerRating = 4.9,
+    this.customerVerified = true,
     this.isAccepted = false,
     this.isDeclined = false,
   });
@@ -156,10 +289,33 @@ class SelectionRequestItem {
   final String budgetLabel;
   final String expiresInLabel;
   final String note;
+  final ServiceCategory category;
+  final double customerRating;
+  final bool customerVerified;
   final bool isAccepted;
   final bool isDeclined;
+
+  SelectionRequestItem copyWith({bool? isAccepted, bool? isDeclined}) {
+    return SelectionRequestItem(
+      id: id,
+      jobId: jobId,
+      serviceTitle: serviceTitle,
+      customerName: customerName,
+      workerName: workerName,
+      approximateArea: approximateArea,
+      budgetLabel: budgetLabel,
+      expiresInLabel: expiresInLabel,
+      note: note,
+      category: category,
+      customerRating: customerRating,
+      customerVerified: customerVerified,
+      isAccepted: isAccepted ?? this.isAccepted,
+      isDeclined: isDeclined ?? this.isDeclined,
+    );
+  }
 }
 
+/// Screens 11 & 12: Confirmed active work assignment.
 @immutable
 class ActiveAssignment {
   const ActiveAssignment({
@@ -170,6 +326,13 @@ class ActiveAssignment {
     required this.area,
     required this.budgetLabel,
     required this.status,
+    this.referenceCode = '#TSK-4812',
+    this.category = ServiceCategory.electrical,
+    this.scheduledLabel = 'Today, 4:00 PM',
+    this.contactUnlocked = true,
+    this.address = 'House 14, Street 22, G-11/3, Islamabad',
+    this.customerPhone = '+92 300 5550192',
+    this.completionPhotoName,
   });
 
   final String id;
@@ -179,8 +342,18 @@ class ActiveAssignment {
   final String area;
   final String budgetLabel;
   final AssignmentStatus status;
+  final String referenceCode;
+  final ServiceCategory category;
+  final String scheduledLabel;
+  final bool contactUnlocked;
+  final String address;
+  final String customerPhone;
+  final String? completionPhotoName;
 
-  ActiveAssignment copyWith({AssignmentStatus? status}) {
+  ActiveAssignment copyWith({
+    AssignmentStatus? status,
+    String? completionPhotoName,
+  }) {
     return ActiveAssignment(
       id: id,
       jobTitle: jobTitle,
@@ -189,6 +362,13 @@ class ActiveAssignment {
       area: area,
       budgetLabel: budgetLabel,
       status: status ?? this.status,
+      referenceCode: referenceCode,
+      category: category,
+      scheduledLabel: scheduledLabel,
+      contactUnlocked: contactUnlocked,
+      address: address,
+      customerPhone: customerPhone,
+      completionPhotoName: completionPhotoName ?? this.completionPhotoName,
     );
   }
 }
