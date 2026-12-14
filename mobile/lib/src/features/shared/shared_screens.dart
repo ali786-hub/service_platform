@@ -303,19 +303,48 @@ class ProfileSettingsScreen extends StatelessWidget {
                     ctrl.setRole(next);
                     Navigator.pushNamedAndRemoveUntil(
                       context,
-                      next == UserRole.provider ? AppRoutes.workerHome : AppRoutes.myJobs,
+                      next == UserRole.provider ? AppRoutes.workerHome : AppRoutes.customerHome,
                       (_) => false,
                     );
                   },
                 ),
                 const Divider(height: 1),
-                SwitchListTile(
-                  secondary: Icon(Icons.dark_mode_outlined, color: c.accentTeal),
-                  title: Text('Dark Theme (Hamna) / Light (Ali)',
-                      style: TextStyle(color: c.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
-                  value: ctrl.themeMode == ThemeMode.dark,
-                  activeColor: c.primaryAction,
-                  onChanged: (dark) => ctrl.setThemeMode(dark ? ThemeMode.dark : ThemeMode.light),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.palette_outlined, color: c.accentTeal, size: 22),
+                          const SizedBox(width: 14),
+                          Text(
+                            ctrl.isUrdu ? 'ایپ تھیم (ٹیم ڈیزائن)' : 'App Theme (Unified Team Palettes)',
+                            style: TextStyle(color: c.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: TasklyThemePreset.values.map((preset) {
+                          final active = ctrl.themePreset == preset;
+                          return ChoiceChip(
+                            label: Text(preset.label(ctrl.isUrdu)),
+                            selected: active,
+                            selectedColor: c.primaryAction,
+                            labelStyle: TextStyle(
+                              color: active ? Colors.white : c.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                            onSelected: (_) => ctrl.setThemePreset(preset),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
