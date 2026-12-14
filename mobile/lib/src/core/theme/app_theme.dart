@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
 
-/// Semantic color tokens uniting both team design tastes under one Material 3
-/// system (compatible across Flutter 3.22 through 3.29+):
-/// - [TasklyTheme.darkTheme]: Hamna's Obsidian / Deep Teal / Terracotta palette
+/// Selectable visual presets uniting all three team members' design tastes:
+/// - [warmCream]: Saif's Warm Cream / Deep Teal / Burnt Terracotta surface
+///   (#F8F4EE, #EADCC8, #0F3D3E, #C6601F, #0A0F14).
+/// - [obsidianDark]: Hamna's Obsidian / Deep Teal / Burnt Terracotta dark mode
 ///   (#0A0F14, #0F3D3E, #2E6F73, #7FB3B8, #EADCC8, #C6601F).
-/// - [TasklyTheme.lightTheme]: Ali's Sapphire / Scooter Teal / Alabaster palette
+/// - [sapphireLight]: Ali's Sapphire / Scooter Teal / Alabaster light mode
 ///   (#063154, #2F9D94, #025F67, #F7F6F2, #BCC5CC).
+enum TasklyThemePreset {
+  warmCream('Warm Cream', 'گرم کریم'),
+  obsidianDark('Obsidian Dark', 'ڈارک تھیم'),
+  sapphireLight('Sapphire Light', 'سفائر لائٹ');
+
+  const TasklyThemePreset(this.labelEn, this.labelUr);
+  final String labelEn;
+  final String labelUr;
+
+  String label(bool isUrdu) => isUrdu ? labelUr : labelEn;
+  bool get isDark => this == TasklyThemePreset.obsidianDark;
+}
+
+/// Semantic color tokens shared across all 22 screens (Flutter 3.22–3.29+ safe).
 @immutable
 class TasklyColors extends ThemeExtension<TasklyColors> {
   const TasklyColors({
@@ -52,6 +67,31 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
   final Color warning;
   final Color starGold;
 
+  /// Saif's Warm Cream palette (Screens 09–16b)
+  static const TasklyColors warmCream = TasklyColors(
+    scaffoldBg: Color(0xFFF8F4EE),
+    headerBg: Color(0xFF0F3D3E),
+    headerFg: Color(0xFFEADCC8),
+    cardBg: Color(0xFFFFFFFF),
+    cardBorder: Color(0xFFEADCC8),
+    primaryAction: Color(0xFFC6601F),
+    primaryActionFg: Color(0xFFFFFFFF),
+    secondarySurface: Color(0xFF0F3D3E),
+    accentTeal: Color(0xFF2E6F73),
+    textPrimary: Color(0xFF0A0F14),
+    textSecondary: Color(0xFF546269),
+    infoBg: Color(0xFFF4EDE3),
+    infoBorder: Color(0xFFEADCC8),
+    navBg: Color(0xFF0F3D3E),
+    navActive: Color(0xFFC6601F),
+    navInactive: Color(0xFF7FB3B8),
+    danger: Color(0xFFC62828),
+    dangerBg: Color(0xFFFDECEC),
+    warning: Color(0xFFD98218),
+    starGold: Color(0xFFF5A623),
+  );
+
+  /// Hamna's Obsidian Dark palette (Screens 01–08)
   static const TasklyColors dark = TasklyColors(
     scaffoldBg: Color(0xFF0A0F14),
     headerBg: Color(0xFF0A0F14),
@@ -75,6 +115,7 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
     starGold: Color(0xFFF5A623),
   );
 
+  /// Ali's Sapphire Light palette (Screens 17–22)
   static const TasklyColors light = TasklyColors(
     scaffoldBg: Color(0xFFF7F6F2),
     headerBg: Color(0xFF063154),
@@ -99,7 +140,7 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
   );
 
   static TasklyColors of(BuildContext context) {
-    return Theme.of(context).extension<TasklyColors>() ?? TasklyColors.light;
+    return Theme.of(context).extension<TasklyColors>() ?? TasklyColors.warmCream;
   }
 
   @override
@@ -178,8 +219,20 @@ class TasklyColors extends ThemeExtension<TasklyColors> {
 }
 
 class TasklyTheme {
-  static ThemeData get lightTheme => _build(Brightness.light, TasklyColors.light);
+  static ThemeData get warmCreamTheme => _build(Brightness.light, TasklyColors.warmCream);
   static ThemeData get darkTheme => _build(Brightness.dark, TasklyColors.dark);
+  static ThemeData get lightTheme => _build(Brightness.light, TasklyColors.light);
+
+  static ThemeData themeFor(TasklyThemePreset preset) {
+    switch (preset) {
+      case TasklyThemePreset.warmCream:
+        return warmCreamTheme;
+      case TasklyThemePreset.obsidianDark:
+        return darkTheme;
+      case TasklyThemePreset.sapphireLight:
+        return lightTheme;
+    }
+  }
 
   static ThemeData _build(Brightness brightness, TasklyColors c) {
     return ThemeData(
