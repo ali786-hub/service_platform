@@ -1,5 +1,15 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    # Pre-unification standalone files from PR #2 (all screens 09-16b are now unified in lib/src/)
+    - lib/core/**
+    - lib/data/**
+    - lib/models/**
+    - lib/screens/**
+    - lib/state/**
+    - lib/widgets/**
+
 linter:
   rules:
     prefer_const_constructors: true
