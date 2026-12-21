@@ -130,7 +130,33 @@ class _TasklyAppState extends State<TasklyApp> {
         page = const SplashScreen();
     }
 
-    return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
+    var loaded = false;
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) {
+        if (!loaded && _controller.isLive) {
+          loaded = true;
+          final Future<void> Function()? load = switch (settings.name) {
+            AppRoutes.interestedWorkers when args is ServiceJob =>
+              () => _controller.loadInterestedWorkers(args.id),
+            AppRoutes.chatNotifications => () => _controller.refreshLive(
+              includeMessages: true,
+              assignmentId: args is String ? args : null,
+            ),
+            AppRoutes.workerRequests || AppRoutes.hiringRequests ||
+            AppRoutes.activeWork || AppRoutes.swipeJobFeed ||
+            AppRoutes.myJobs => _controller.refreshLive,
+            _ => null,
+          };
+          if (load != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) TasklyScope.perform(context, load);
+            });
+          }
+        }
+        return page;
+      },
+    );
   }
 
   @override

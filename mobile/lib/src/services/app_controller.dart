@@ -4,6 +4,7 @@ import '../core/config/api_config.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../models/taskly_models.dart';
+import 'http_taskly_repository.dart';
 import 'taskly_repository.dart';
 
 /// Central application state uniting all 3 team members' flows (Screens 01–22):
@@ -15,10 +16,15 @@ class TasklyController extends ChangeNotifier {
   TasklyController({TasklyRepository? repository})
       : _repo = repository ??
             (ApiConfig.useMockData ? MockTasklyRepository() : HttpTasklyRepository()) {
-    _bootstrap();
+    if (_live == null) _bootstrap();
   }
 
   final TasklyRepository _repo;
+  HttpTasklyRepository? get _live =>
+      _repo is HttpTasklyRepository ? _repo : null;
+  bool get isLive => _live != null;
+  String? _lastSkippedJobId;
+  String? _assignmentId;
 
   bool _isUrdu = false;
   TasklyThemePreset _themePreset = TasklyThemePreset.warmCream;
@@ -66,7 +72,7 @@ class TasklyController extends ChangeNotifier {
       jobs.isNotEmpty && _currentSwipeIndex < jobs.length
           ? jobs[_currentSwipeIndex]
           : null;
-  bool get canUndoSwipe => _lastSkippedIndex != null;
+  bool get canUndoSwipe => _lastSkippedIndex != null || _lastSkippedJobId != null;
 
   Future<void> _bootstrap() async {
     jobs = await _repo.fetchJobs();
@@ -77,6 +83,66 @@ class TasklyController extends ChangeNotifier {
     messages = await _repo.fetchMessages('asg-1');
     notifications = await _repo.fetchNotifications();
     notifyListeners();
+  }
+
+  Future<void> requestLoginCode(String phone) async {
+    await _live?.requestCode(phone.replaceAll(' ', ''), role, isUrdu);
+  }
+
+  Future<void> signIn(String phone, String code) async {
+    await _live?.signIn(phone.replaceAll(' ', ''), code, role);
+    setPhoneNumber(phone);
+    if (isLive) await refreshLive();
+  }
+
+  Future<void> refreshLive({bool includeMessages = false, String? assignmentId}) async {
+    if (_live?.signedIn != true) return;
+    jobs = await _repo.fetchJobs();
+    _currentSwipeIndex = 0;
+    if (role == UserRole.provider) {
+      workerRequests = await _repo.fetchWorkerRequests();
+      incomingRequests = await _repo.fetchIncomingRequests();
+    } else {
+      workerRequests = [];
+      incomingRequests = [];
+    }
+    activeAssignments = await _repo.fetchActiveAssignments();
+    notifications = await _repo.fetchNotifications();
+    if (includeMessages) {
+      _assignmentId = assignmentId ?? activeAssignments.firstOrNull?.id;
+      messages = _assignmentId == null ? [] : await _repo.fetchMessages(_assignmentId!);
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadInterestedWorkers(String jobId) async {
+    if (!isLive) return;
+    interestedWorkers = [];
+    notifyListeners();
+    interestedWorkers = await _repo.fetchInterestedWorkers(jobId);
+    notifyListeners();
+  }
+
+  Future<void> saveWorkerProfile({
+    required String name,
+    required ServiceCategory category,
+    required List<String> skills,
+    required int years,
+    required bool available,
+  }) async {
+    await _live?.saveWorkerProfile({
+      'display_name': name.trim(),
+      'primary_category': HttpTasklyRepository.categoryCode(category),
+      'skills': skills,
+      'experience_years': years,
+      'is_available': available,
+    });
+  }
+
+  @override
+  void dispose() {
+    _live?.close();
+    super.dispose();
   }
 
   void setLanguage(bool urdu) {
@@ -101,9 +167,11 @@ class TasklyController extends ChangeNotifier {
     );
   }
 
-  void setRole(UserRole nextRole) {
+  Future<void> setRole(UserRole nextRole) async {
     _role = nextRole;
+    _live?.setRole(nextRole);
     notifyListeners();
+    if (isLive) await refreshLive();
   }
 
   void setPhoneNumber(String phone) {
@@ -116,9 +184,16 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void swipeJob({required bool interested}) {
-    final job = currentSwipeJob;
+  Future<void> swipeJob({required bool interested, ServiceJob? selectedJob}) async {
+    final job = selectedJob ?? currentSwipeJob;
     if (job == null) return;
+    final live = _live;
+    if (live != null) {
+      await live.respond(job.id, interested);
+      _lastSkippedJobId = interested ? null : job.id;
+      await refreshLive();
+      return;
+    }
     if (interested) {
       workerRequests.insert(
         0,
@@ -140,7 +215,14 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void undoLastSwipe() {
+  Future<void> undoLastSwipe() async {
+    final jobId = _lastSkippedJobId;
+    if (jobId != null) {
+      await _live!.undoSkip(jobId);
+      _lastSkippedJobId = null;
+      await refreshLive();
+      return;
+    }
     if (_lastSkippedIndex == null) return;
     _currentSwipeIndex = _lastSkippedIndex!;
     _lastSkippedIndex = null;
@@ -176,9 +258,9 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  ServiceJob publishDraftJob() {
+  Future<ServiceJob> publishDraftJob() async {
     final codeNum = 4830 + jobs.length;
-    final created = ServiceJob(
+    var created = ServiceJob(
       id: 'job-${DateTime.now().millisecondsSinceEpoch}',
       referenceCode: '#TSK-$codeNum',
       titleEn: draftTitle.trim().isEmpty
@@ -209,6 +291,14 @@ class TasklyController extends ChangeNotifier {
       urgencyLabelEn: draftUrgencyEn,
       urgencyLabelUr: draftUrgencyUr,
     );
+    final live = _live;
+    if (live != null) {
+      created = await live.publishJob(created);
+      lastPublishedJob = created;
+      jobs.insert(0, created);
+      notifyListeners();
+      return created;
+    }
     jobs.insert(0, created);
     lastPublishedJob = created;
     notifications.insert(
@@ -230,7 +320,13 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void sendSelectionRequest(WorkerProfile worker, ServiceJob job) {
+  Future<void> sendSelectionRequest(WorkerProfile worker, ServiceJob job) async {
+    final live = _live;
+    if (live != null) {
+      await live.requestWorker(job.id, worker.id);
+      await refreshLive();
+      return;
+    }
     final idx = jobs.indexWhere((j) => j.id == job.id);
     if (idx != -1) {
       jobs[idx] = jobs[idx].copyWith(
@@ -264,7 +360,13 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void acceptHiringRequest(String requestId) {
+  Future<void> acceptHiringRequest(String requestId) async {
+    final live = _live;
+    if (live != null) {
+      await live.answerRequest(requestId, true);
+      await refreshLive();
+      return;
+    }
     final idx = incomingRequests.indexWhere((r) => r.id == requestId);
     if (idx == -1) return;
     final req = incomingRequests[idx];
@@ -298,14 +400,26 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void declineHiringRequest(String requestId) {
+  Future<void> declineHiringRequest(String requestId) async {
+    final live = _live;
+    if (live != null) {
+      await live.answerRequest(requestId, false);
+      await refreshLive();
+      return;
+    }
     final idx = incomingRequests.indexWhere((r) => r.id == requestId);
     if (idx == -1) return;
     incomingRequests[idx] = incomingRequests[idx].copyWith(isDeclined: true);
     notifyListeners();
   }
 
-  void updateAssignmentStatus(String assignmentId, AssignmentStatus next) {
+  Future<void> updateAssignmentStatus(String assignmentId, AssignmentStatus next) async {
+    final live = _live;
+    if (live != null) {
+      await live.updateAssignment(assignmentId, next);
+      await refreshLive();
+      return;
+    }
     final idx = activeAssignments.indexWhere((a) => a.id == assignmentId);
     if (idx != -1) {
       activeAssignments[idx] = activeAssignments[idx].copyWith(status: next);
@@ -322,8 +436,19 @@ class TasklyController extends ChangeNotifier {
     }
   }
 
-  void sendMessage(String body) {
+  Future<void> sendMessage(String body) async {
     if (body.trim().isEmpty) return;
+    final live = _live;
+    if (live != null) {
+      final assignmentId = _assignmentId;
+      if (assignmentId == null) {
+        throw const TasklyApiException('Chat unlocks once a worker accepts a hiring request.');
+      }
+      await live.sendMessage(assignmentId, body.trim());
+      messages = await _repo.fetchMessages(assignmentId);
+      notifyListeners();
+      return;
+    }
     messages.add(
       ChatMessageItem(
         id: 'm-${DateTime.now().millisecondsSinceEpoch}',
@@ -336,7 +461,8 @@ class TasklyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void markNotificationRead(String id) {
+  Future<void> markNotificationRead(String id) async {
+    await _live?.markRead(id);
     final idx = notifications.indexWhere((n) => n.id == id);
     if (idx != -1) {
       notifications[idx] = notifications[idx].copyWith(isRead: true);
@@ -346,6 +472,7 @@ class TasklyController extends ChangeNotifier {
 }
 
 class TasklyScope extends InheritedNotifier<TasklyController> {
+  static final _actionsInProgress = <Object>{};
   const TasklyScope({
     super.key,
     required TasklyController controller,
@@ -356,5 +483,28 @@ class TasklyScope extends InheritedNotifier<TasklyController> {
     final scope = context.dependOnInheritedWidgetOfExactType<TasklyScope>();
     assert(scope != null, 'TasklyScope not found in widget tree');
     return scope!.notifier!;
+  }
+
+  static Future<bool> perform(BuildContext context, Future<void> Function() action) async {
+    final Object actionKey = context;
+    if (!_actionsInProgress.add(actionKey)) return false;
+    try {
+      await action();
+      return context.mounted;
+    } on TasklyApiException catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+      return false;
+    } on Exception {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not reach Taskly. Try again.')),
+        );
+      }
+      return false;
+    } finally {
+      _actionsInProgress.remove(actionKey);
+    }
   }
 }

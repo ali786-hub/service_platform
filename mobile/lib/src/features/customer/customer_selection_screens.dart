@@ -370,7 +370,10 @@ class SendSelectionRequestScreen extends StatelessWidget {
                 cancelLabel: s.cancel,
               );
               if (ok && context.mounted) {
-                ctrl.sendSelectionRequest(activeWorker, activeJob);
+                final sent = await TasklyScope.perform(
+                  context, () => ctrl.sendSelectionRequest(activeWorker, activeJob),
+                );
+                if (!sent || !context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Selection request sent to ${activeWorker.name}!')),
                 );
@@ -483,7 +486,16 @@ class _MyJobsScreenState extends State<MyJobsScreen> {
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: OutlinedButton(
-                                  onPressed: () => Navigator.pushNamed(context, AppRoutes.interestedWorkers, arguments: job),
+                                  onPressed: () {
+                                    final assignment = ctrl.activeAssignments
+                                        .where((item) => item.jobId == job.id)
+                                        .firstOrNull;
+                                    Navigator.pushNamed(
+                                      context,
+                                      assignment == null ? AppRoutes.interestedWorkers : AppRoutes.workProgress,
+                                      arguments: assignment == null ? job : assignment.id,
+                                    );
+                                  },
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: c.accentTeal,
                                     side: BorderSide(color: c.accentTeal),

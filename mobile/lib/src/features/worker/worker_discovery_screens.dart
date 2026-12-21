@@ -205,7 +205,7 @@ class SwipeJobFeedScreen extends StatelessWidget {
         actions: [
           if (ctrl.canUndoSwipe)
             IconButton(
-              onPressed: ctrl.undoLastSwipe,
+              onPressed: () => TasklyScope.perform(context, ctrl.undoLastSwipe),
               icon: const Icon(Icons.undo_rounded),
               tooltip: 'Undo last skip',
             ),
@@ -225,7 +225,14 @@ class SwipeJobFeedScreen extends StatelessWidget {
                   Expanded(
                     child: Dismissible(
                       key: ValueKey(job.id),
-                      onDismissed: (dir) => ctrl.swipeJob(interested: dir == DismissDirection.startToEnd),
+                      confirmDismiss: ctrl.isLive ? (dir) async {
+                        await TasklyScope.perform(context, () => ctrl.swipeJob(
+                          interested: dir == DismissDirection.startToEnd, selectedJob: job,
+                        ));
+                        return false;
+                      } : null,
+                      onDismissed: ctrl.isLive ? null : (dir) =>
+                        ctrl.swipeJob(interested: dir == DismissDirection.startToEnd),
                       child: JobSwipeCard(
                         job: job,
                         isUrdu: ctrl.isUrdu,
@@ -244,7 +251,7 @@ class SwipeJobFeedScreen extends StatelessWidget {
                           label: s.skip,
                           icon: Icons.close_rounded,
                           outlined: true,
-                          onPressed: () => ctrl.swipeJob(interested: false),
+                          onPressed: () => TasklyScope.perform(context, () => ctrl.swipeJob(interested: false)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -252,8 +259,9 @@ class SwipeJobFeedScreen extends StatelessWidget {
                         child: PrimaryActionButton(
                           label: s.interested,
                           icon: Icons.check_rounded,
-                          onPressed: () {
-                            ctrl.swipeJob(interested: true);
+                          onPressed: () async {
+                            final ok = await TasklyScope.perform(context, () => ctrl.swipeJob(interested: true));
+                            if (!ok || !context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: c.primaryAction,
@@ -367,9 +375,11 @@ class JobDetailsScreen extends StatelessWidget {
           PrimaryActionButton(
             label: s.interested,
             icon: Icons.check_rounded,
-            onPressed: () {
-              ctrl.swipeJob(interested: true);
-              Navigator.pop(context);
+            onPressed: () async {
+              final ok = await TasklyScope.perform(
+                context, () => ctrl.swipeJob(interested: true, selectedJob: activeJob),
+              );
+              if (ok && context.mounted) Navigator.pop(context);
             },
           ),
         ],
@@ -544,7 +554,16 @@ class _WorkerProfileSetupScreenState extends State<WorkerProfileSetupScreen> {
           PrimaryActionButton(
             label: s.saveProfile,
             icon: Icons.check_rounded,
-            onPressed: () => Navigator.pop(context),
+            onPressed: () async {
+              final ok = await TasklyScope.perform(context, () => ctrl.saveWorkerProfile(
+                name: _nameCtrl.text,
+                category: _selectedCategory,
+                skills: _skills,
+                years: _experienceYears,
+                available: _available,
+              ));
+              if (ok && context.mounted) Navigator.pop(context);
+            },
           ),
         ],
       ),

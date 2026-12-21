@@ -308,6 +308,7 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
   final TextEditingController _phoneCtrl = TextEditingController(text: '300 5550189');
   final TextEditingController _otpCtrl = TextEditingController(text: '4829');
   bool _codeSent = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -316,11 +317,17 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
     super.dispose();
   }
 
-  void _completeLogin(TasklyController ctrl) {
-    final cleaned = _phoneCtrl.text.trim();
-    if (cleaned.isNotEmpty) {
-      ctrl.setPhoneNumber('+92 $cleaned');
-    }
+  String get _phone => '+92 ${_phoneCtrl.text.trim()}';
+
+  Future<void> _completeLogin(TasklyController ctrl) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final ok = await TasklyScope.perform(
+      context, () => ctrl.signIn(_phone, _otpCtrl.text.trim()),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) return;
     final target = ctrl.role == UserRole.provider
         ? AppRoutes.workerHome
         : AppRoutes.customerHome;
@@ -428,16 +435,25 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
                     ? s.continueLabel
                     : (ctrl.isUrdu ? 'کوڈ حاصل کریں' : 'Send Verification Code'),
                 icon: _codeSent ? Icons.check_circle_outline : Icons.sms_outlined,
-                onPressed: () {
+                onPressed: _busy ? null : () async {
                   if (!_codeSent) {
-                    setState(() => _codeSent = true);
+                    setState(() => _busy = true);
+                    final ok = await TasklyScope.perform(
+                      context, () => ctrl.requestLoginCode(_phone),
+                    );
+                    if (!mounted) return;
+                    setState(() {
+                      _busy = false;
+                      _codeSent = ok;
+                      if (ok && ctrl.isLive) _otpCtrl.text = '1234';
+                    });
                   } else {
-                    _completeLogin(ctrl);
+                    await _completeLogin(ctrl);
                   }
                 },
               ),
               const SizedBox(height: 10),
-              TextButton(
+              if (!ctrl.isLive) TextButton(
                 onPressed: () => _completeLogin(ctrl),
                 child: Text(
                   ctrl.isUrdu

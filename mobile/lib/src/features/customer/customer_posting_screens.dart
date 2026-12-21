@@ -914,8 +914,11 @@ class JobPreviewScreen extends StatelessWidget {
                 child: PrimaryActionButton(
                   label: s.publishJob,
                   icon: Icons.publish_rounded,
-                  onPressed: () {
-                    ctrl.publishDraftJob();
+                  onPressed: () async {
+                    final ok = await TasklyScope.perform(context, () async {
+                      await ctrl.publishDraftJob();
+                    });
+                    if (!ok || !context.mounted) return;
                     Navigator.pushNamedAndRemoveUntil(
                       context,
                       AppRoutes.jobPublished,

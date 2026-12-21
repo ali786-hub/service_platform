@@ -11,6 +11,8 @@ build/
 .flutter-plugins-dependencies
 
 # Environment and secrets
+.venv/
+__pycache__/
 .env
 .env.*
 !.env.example

@@ -143,9 +143,11 @@ class _ChatNotificationsScreenState extends State<ChatNotificationsScreen> {
                   CircleAvatar(
                     backgroundColor: c.primaryAction,
                     child: IconButton(
-                      onPressed: () {
-                        ctrl.sendMessage(_msgCtrl.text);
-                        _msgCtrl.clear();
+                      onPressed: () async {
+                        final ok = await TasklyScope.perform(
+                          context, () => ctrl.sendMessage(_msgCtrl.text),
+                        );
+                        if (ok && context.mounted) _msgCtrl.clear();
                       },
                       icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
                     ),
@@ -162,7 +164,7 @@ class _ChatNotificationsScreenState extends State<ChatNotificationsScreen> {
                   final item = ctrl.notifications[idx];
                   return NotificationTile(
                     item: item,
-                    onMarkRead: () => ctrl.markNotificationRead(item.id),
+                    onMarkRead: () => TasklyScope.perform(context, () => ctrl.markNotificationRead(item.id)),
                   );
                 },
               ),
@@ -298,9 +300,10 @@ class ProfileSettingsScreen extends StatelessWidget {
                     style: TextStyle(color: c.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                   trailing: Icon(Icons.chevron_right_rounded, color: c.textSecondary),
-                  onTap: () {
+                  onTap: () async {
                     final next = isWorker ? UserRole.client : UserRole.provider;
-                    ctrl.setRole(next);
+                    final ok = await TasklyScope.perform(context, () => ctrl.setRole(next));
+                    if (!ok || !context.mounted) return;
                     Navigator.pushNamedAndRemoveUntil(
                       context,
                       next == UserRole.provider ? AppRoutes.workerHome : AppRoutes.customerHome,

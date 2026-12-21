@@ -327,6 +327,7 @@ class ActiveAssignment {
     required this.budgetLabel,
     required this.status,
     this.referenceCode = '#TSK-4812',
+    this.jobId,
     this.category = ServiceCategory.electrical,
     this.scheduledLabel = 'Today, 4:00 PM',
     this.contactUnlocked = true,
@@ -343,6 +344,7 @@ class ActiveAssignment {
   final String budgetLabel;
   final AssignmentStatus status;
   final String referenceCode;
+  final String? jobId;
   final ServiceCategory category;
   final String scheduledLabel;
   final bool contactUnlocked;
@@ -363,6 +365,7 @@ class ActiveAssignment {
       budgetLabel: budgetLabel,
       status: status ?? this.status,
       referenceCode: referenceCode,
+      jobId: jobId,
       category: category,
       scheduledLabel: scheduledLabel,
       contactUnlocked: contactUnlocked,

@@ -2,12 +2,12 @@
 
 # Taskly — Local Verified Services Marketplace
 
-### Bilingual (Urdu RTL + English LTR) Flutter Mobile App · FastAPI Backend · Neon PostgreSQL
+### Bilingual (Urdu RTL + English LTR) Flutter Mobile App · FastAPI Backend · PostgreSQL
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.22%2B%20Material%203-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.5%2B-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![PostgreSQL](https://img.shields.io/badge/Neon-PostgreSQL%2016-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Cloud-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Screens](https://img.shields.io/badge/Screens-22%20%2B%2016b%20Complete-C6601F?style=for-the-badge)](#22-screen-complete-matrix)
 [![Languages](https://img.shields.io/badge/UI-Urdu%20RTL%20%2B%20English%20LTR-0F3D3E?style=for-the-badge)](#key-highlights)
 
@@ -21,7 +21,7 @@
 
 **Taskly** is a full-stack local services marketplace built for Pakistan (grounded in Islamabad sectors `G-11`, `F-10`, `E-11`, `G-10`) that connects households with verified technicians — electricians, plumbers, AC technicians, carpenters, painters, and cleaners — without requiring CVs or complex forms.
 
-This repository unifies all **3 team members' designs and screens (Screens 01–22 + 16b)** into **one runnable Flutter application** backed by a production-structured **FastAPI + Neon PostgreSQL** REST API and Docker deployment setup.
+This repository unifies all **3 team members' designs and screens (Screens 01–22 + 16b)** into **one Flutter application** backed by a **FastAPI + PostgreSQL** REST API.
 
 ---
 
@@ -30,7 +30,7 @@ This repository unifies all **3 team members' designs and screens (Screens 01–
 - **All 22 Screens + 16b Unified**: Onboarding (`01–04`), Worker Discovery (`05–08`), Worker Workflow (`09–12`), Customer Job Posting (`13–16b`), Customer Selection (`17–20`), and Shared Chat/Settings (`21–22`) wired into a single `Navigator` route table.
 - **Tri-Taste Live Theme Engine**: Seamlessly switch in one tap (from Onboarding or Settings) between all three teammates' visual systems — **Warm Cream (Saif)**, **Obsidian Dark (Hamna)**, and **Sapphire Light (Ali)**.
 - **Urdu-First RTL + English LTR**: Live language switcher (`اردو / EN`) dynamically flips `Directionality` (RTL/LTR) and every label across all screens.
-- **Zero-Friction Offline Demo + Live API Mode**: Boots out of the box in Android Studio with rich Islamabad mock data (`ApiConfig.useMockData = true`), or flips to the live FastAPI + Neon PostgreSQL backend with a single `--dart-define` flag.
+- **Offline demo and live API mode**: The default run uses Islamabad mock data. Set `TASKLY_API_BASE_URL` to connect to FastAPI and cloud PostgreSQL.
 - **Privacy-by-Design Hiring Flow**: Exact customer address and phone number stay hidden until a worker accepts the selection request; first valid acceptance locks the assignment cleanly.
 
 ---
@@ -55,7 +55,7 @@ flowchart TB
     end
 
     subgraph Database["Cloud Database"]
-        NEON[("Neon PostgreSQL 16\nUUID Schema + Constraints\nbackend/db/schema.sql")]
+        POSTGRES[("Cloud PostgreSQL\nUUID Schema + Constraints\nbackend/db/schema.sql")]
     end
 
     UI --> THEME
@@ -66,7 +66,7 @@ flowchart TB
     HTTP -->|"HTTPS / JSON"| API
     API --> SCHEMAS
     API --> POOL
-    POOL --> NEON
+    POOL --> POSTGRES
 ```
 
 ---
@@ -174,7 +174,7 @@ service_platform/
 │               ├── worker/                   # Hamna: 05–08 · Saif: 09–12
 │               ├── customer/                 # Saif: 13–16b · Ali: 17–20
 │               └── shared/                   # Ali: 21–22
-└── backend/                                  # FastAPI + Neon PostgreSQL 16 API
+└── backend/                                  # FastAPI + PostgreSQL API
     ├── Dockerfile
     ├── requirements.txt
     ├── .env.example
@@ -195,30 +195,11 @@ flutter pub get
 flutter run
 ```
 
-> **Android Studio**: Open the `service_platform/mobile` folder directly, select an Android emulator or physical device, and press **Run (`Shift + F10`)**. All 22 screens + 16b work immediately using offline Islamabad demo data.
+> **Android Studio**: Open the `service_platform/mobile` folder and select a physical Android device. The default run uses offline Islamabad demo data.
 
-### 2. Optional: Connect to Live FastAPI + Neon PostgreSQL Backend
+### 2. Use the cloud database
 
-```bash
-cd service_platform/backend
-cp .env.example .env
-# Paste your Neon PostgreSQL connection string into DATABASE_URL in .env
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Or run via Docker:
-
-```bash
-docker compose up --build
-```
-
-Then launch Flutter pointed at the local API (Android Emulator uses `10.0.2.2`):
-
-```bash
-cd service_platform/mobile
-flutter run --dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://10.0.2.2:8000
-```
+Start the [FastAPI backend](backend/README.md) with a cloud PostgreSQL connection, then launch [Taskly Cloud Lab](mobile/README.md) on your phone. Use separate customer and worker accounts to exercise the live hiring flow.
 
 ---
 

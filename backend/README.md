@@ -1,34 +1,31 @@
-# Taskly Backend (FastAPI + Neon PostgreSQL)
+# Taskly Backend
 
-Production-ready REST API and PostgreSQL schema for **Taskly** (`service_platform`).
+FastAPI and PostgreSQL for the Taskly lab. The development backend runs locally and connects to cloud PostgreSQL.
 
 ## Stack
-- **Database**: Neon Serverless PostgreSQL (`psycopg` v3 connection pool + SSL)
+- **Database**: Cloud PostgreSQL with a `psycopg` connection pool and TLS
 - **API**: FastAPI + Pydantic v2
 - **Auth**: Phone-first OTP flow + JWT session tokens
 
-## Quick Start
+## Quick start on Windows
 
-1. Create a Neon PostgreSQL database and copy its pooled connection string.
-2. Copy environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-3. Apply the schema to Neon:
-   ```bash
-   psql "$DATABASE_URL" -f db/schema.sql
-   ```
-4. Install dependencies and run the API:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-5. Open interactive API docs at `http://localhost:8000/docs`.
+Copy `.env.example` to `.env`. For the team's existing cloud database, obtain the restricted Taskly database connection string through your team's secure channel, set it as `DATABASE_URL`, and keep `DATABASE_SCHEMA=taskly`. The connection string is a PostgreSQL URI, not the Supabase REST URL or API key. Generate your own random `JWT_SECRET`. Keep `.env` private and never commit it. Use the Supabase direct connection where IPv6 is available or the session pooler on IPv4.
+
+The existing Taskly schema is already initialized. For a separate fresh database, create a private schema, set the PostgreSQL session's `search_path` to it, apply `db/schema.sql` as the database owner, then give a dedicated backend login access only to that schema and its tables.
+
+From `backend`, run:
+
+```powershell
+py -3.12 -m venv .venv
+Copy-Item .env.example .env # First setup only; edit .env before starting the API
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Check `http://127.0.0.1:8000/health` for `"database": "connected"`. `APP_ENV=development` enables the lab code `1234`. Public deployment requires a real SMS verification provider and HTTPS.
 
 ## Core API Endpoints
-- `GET /health` — API + Neon DB connectivity check
+- `GET /health` — API and PostgreSQL connectivity check
 - `POST /api/v1/auth/otp/request` — Request 4-digit OTP for phone login
 - `POST /api/v1/auth/otp/verify` — Verify OTP and issue user session
 - `PUT /api/v1/workers/profile` — Create/update reusable worker profile (no CV)

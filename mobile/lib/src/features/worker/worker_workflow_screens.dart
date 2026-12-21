@@ -395,7 +395,8 @@ class HiringRequestsScreen extends StatelessWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      ctrl.acceptHiringRequest(req.id);
+      final accepted = await TasklyScope.perform(context, () => ctrl.acceptHiringRequest(req.id));
+      if (!accepted || !context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -542,7 +543,7 @@ class HiringRequestsScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => ctrl.declineHiringRequest(req.id),
+                              onPressed: () => TasklyScope.perform(context, () => ctrl.declineHiringRequest(req.id)),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: c.danger,
                                 side: BorderSide(color: c.danger),
@@ -726,6 +727,10 @@ class WorkProgressScreen extends StatelessWidget {
       AssignmentStatus.inProgress => 1,
       AssignmentStatus.workDone || AssignmentStatus.completed => 2,
     };
+    final customer = ctrl.isLive && ctrl.role == UserRole.client;
+    final canAdvance = customer
+        ? work.status == AssignmentStatus.workDone
+        : stepIndex < 2;
 
     return Scaffold(
       appBar: AppBar(
@@ -848,7 +853,7 @@ class WorkProgressScreen extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.chatNotifications),
+                      Navigator.pushNamed(context, AppRoutes.chatNotifications, arguments: work.id),
                   icon: const Icon(Icons.chat_bubble_outline_rounded),
                   label: Text(s.navMessages),
                   style: OutlinedButton.styleFrom(
@@ -863,21 +868,28 @@ class WorkProgressScreen extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: PrimaryActionButton(
-                  label: stepIndex == 0
-                      ? s.startWork
-                      : (stepIndex == 1
+                  label: work.status == AssignmentStatus.workDone && !customer
+                      ? s.t('تصدیق کا انتظار ہے', 'Awaiting confirmation')
+                      : customer && canAdvance
                           ? s.markCompleted
-                          : (ctrl.isUrdu ? 'مکمل ہو چکا' : 'Completed')),
+                          : stepIndex == 0
+                              ? s.startWork
+                              : stepIndex == 1
+                                  ? s.markCompleted
+                                  : s.t('مکمل ہو چکا', 'Completed'),
                   icon: stepIndex == 0
                       ? Icons.play_arrow_rounded
                       : Icons.check_circle_rounded,
-                  onPressed: stepIndex >= 2
+                  onPressed: !canAdvance
                       ? null
-                      : () {
-                          final next = stepIndex == 0
+                      : () async {
+                          final next = customer
+                              ? AssignmentStatus.completed
+                              : stepIndex == 0
                               ? AssignmentStatus.inProgress
-                              : AssignmentStatus.completed;
-                          ctrl.updateAssignmentStatus(work.id, next);
+                              : (ctrl.isLive ? AssignmentStatus.workDone : AssignmentStatus.completed);
+                          final updated = await TasklyScope.perform(context, () => ctrl.updateAssignmentStatus(work.id, next));
+                          if (!updated || !context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(

@@ -1,7 +1,3 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-
-import '../core/config/api_config.dart';
 import '../models/taskly_models.dart';
 
 abstract class TasklyRepository {
@@ -309,50 +305,4 @@ class MockTasklyRepository implements TasklyRepository {
           isRead: true,
         ),
       ];
-}
-
-/// Live HTTP repository connecting to the FastAPI + Neon PostgreSQL backend.
-class HttpTasklyRepository extends MockTasklyRepository {
-  HttpTasklyRepository({http.Client? client}) : _client = client ?? http.Client();
-
-  final http.Client _client;
-
-  @override
-  Future<List<ServiceJob>> fetchJobs() async {
-    try {
-      final res = await _client
-          .get(Uri.parse('${ApiConfig.baseUrl}/api/v1/jobs'))
-          .timeout(const Duration(seconds: 6));
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body) as List<dynamic>;
-        if (decoded.isEmpty) return super.fetchJobs();
-        return decoded.map((raw) {
-          final m = raw as Map<String, dynamic>;
-          return ServiceJob(
-            id: m['id'].toString(),
-            referenceCode: '#TSK-${m['id'].toString().substring(0, 4).toUpperCase()}',
-            titleEn: (m['title'] ?? 'Service Job').toString(),
-            titleUr: (m['title'] ?? 'سروس کام').toString(),
-            descriptionEn: (m['description'] ?? '').toString(),
-            descriptionUr: (m['description'] ?? '').toString(),
-            category: ServiceCategory.electrical,
-            approximateArea: (m['approximate_area'] ?? 'Islamabad').toString(),
-            distanceKm: 2.0,
-            budgetMinPkr: (m['budget_min_pkr'] as num?)?.toInt() ?? 1500,
-            budgetMaxPkr: (m['budget_max_pkr'] as num?)?.toInt() ?? 2500,
-            postedAgoEn: 'Live',
-            postedAgoUr: 'ابھی',
-            isUrgent: m['is_urgent'] == true,
-            customerName: 'Customer',
-            customerVerified: true,
-            status: JobStatus.open,
-            interestedCount: 1,
-          );
-        }).toList();
-      }
-    } catch (_) {
-      // Graceful fallback to offline Islamabad demo data if API is unreachable.
-    }
-    return super.fetchJobs();
-  }
 }

@@ -9,6 +9,8 @@ analyzer:
     - lib/screens/**
     - lib/state/**
     - lib/widgets/**
+    - build/**
+    - android/**
 
 linter:
   rules:
