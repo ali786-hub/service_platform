@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local coursework labs kept runnable for exam prep (not committed to team repo)
+/lib/labs/
+

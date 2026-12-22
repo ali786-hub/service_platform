@@ -20,3 +20,7 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local coursework / exam prep materials (kept out of team repo)
+coursework_labs/
+

@@ -45,13 +45,29 @@ class HttpTasklyRepository implements TasklyRepository {
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 204) return {};
-    final result = jsonDecode(utf8.decode(response.bodyBytes)) as _Json;
+    final rawBody = utf8.decode(response.bodyBytes).trim();
+    _Json? result;
+    if (rawBody.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawBody);
+        if (decoded is _Json) {
+          result = decoded;
+        }
+      } on FormatException {
+        result = null;
+      }
+    }
     if (response.statusCode >= 400) {
-      final detail = result['detail'];
-      final message = detail is String
+      final detail = result?['detail'];
+      final message = detail is String && detail.trim().isNotEmpty
           ? detail
           : 'Taskly could not complete this action (${response.statusCode}).';
       throw TasklyApiException(message);
+    }
+    if (result == null) {
+      throw TasklyApiException(
+        'Unexpected response from Taskly server (${response.statusCode}).',
+      );
     }
     return result;
   }
